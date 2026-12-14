@@ -2,46 +2,121 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-# متغیر اشتراکی بین پردازش پس‌زمینه و پنجره گرافیکی
+# دیکشنری متون دو زبانه (انگلیسی و فارسی)
+$Strings = @{
+    en = @{
+        Title         = "MSYS2 & C++ One-Click Installer"
+        LangLabel     = "Language:"
+        Header        = "Click the button below to automatically download, install, and configure MSYS2 and the GCC / G++ compiler on Windows."
+        Ready         = "Ready to install"
+        StartBtn      = "Start Installation"
+        RetryBtn      = "Retry"
+        CloseBtn      = "Close"
+        Step1Status   = "Step 1 of 4: Downloading MSYS2 installer..."
+        Step1Log      = "[1/4] Downloading MSYS2 installer from official repository..."
+        Step2Status   = "Step 2 of 4: Installing MSYS2 to C:\msys64..."
+        Step2Log      = "[2/4] Installing MSYS2 to C:\msys64 (please wait)..."
+        Step12SkipLog = "[1/4 & 2/4] MSYS2 folder already exists, skipping base setup..."
+        Step3Status   = "Step 3 of 4: Downloading and installing G++ compiler (this may take a few minutes)..."
+        Step3Log      = "[3/4] Installing compiler toolchain (GCC, G++, GDB)..."
+        RetryLog      = "Connection error. Retrying package download ({0} of 3)..."
+        Step3Error    = "Failed to download compiler packages. Please check your internet connection."
+        Step4Status   = "Step 4 of 4: Configuring Windows PATH..."
+        Step4Log      = "[4/4] Adding C:\msys64\ucrt64\bin to User PATH..."
+        DoneStatus    = "Installation completed successfully!"
+        DoneLog       = "Completed. The compiler is ready to use."
+        DoneTitle     = "Installation Complete"
+        DoneMsg       = "MSYS2 and the C/C++ compiler have been successfully installed and configured!"
+        ErrorPrefix   = "Error: "
+        ErrorLog      = "Process stopped: "
+        ErrorTitle    = "Installation Error"
+    }
+    fa = @{
+        Title         = "نصب‌کننده تک‌کلیک MSYS2 و کامپایلر C++"
+        LangLabel     = "زبان:"
+        Header        = "با کلیک روی دکمه زیر، MSYS2 و کامپایلرهای GCC / G++ به‌صورت خودکار دانلود، نصب و در ویندوز تنظیم می‌شوند."
+        Ready         = "آماده برای شروع نصب"
+        StartBtn      = "شروع نصب"
+        RetryBtn      = "تلاش مجدد"
+        CloseBtn      = "بستن"
+        Step1Status   = "مرحله ۱ از ۴: در حال دانلود نصاب MSYS2..."
+        Step1Log      = "[1/4] دانلود فایل نصاب از سرور رسمی MSYS2..."
+        Step2Status   = "مرحله ۲ از ۴: در حال نصب MSYS2 در مسیر C:\msys64..."
+        Step2Log      = "[2/4] نصب MSYS2 در مسیر C:\msys64 (لطفاً صبر کنید)..."
+        Step12SkipLog = "[1/4 و 2/4] پوشه MSYS2 از قبل وجود دارد، رد شدن از نصب پایه..."
+        Step3Status   = "مرحله ۳ از ۴: در حال دانلود و نصب کامپایلر G++ (چند دقیقه صبر کنید)..."
+        Step3Log      = "[3/4] دریافت و نصب بسته‌های کامپایلر (GCC, G++, GDB)..."
+        RetryLog      = "خطا در اتصال. تلاش مجدد برای دریافت بسته‌ها ({0} از 3)..."
+        Step3Error    = "دانلود بسته‌های کامپایلر ناموفق بود. اتصال اینترنت را بررسی کنید."
+        Step4Status   = "مرحله ۴ از ۴: تنظیم متغیر محیطی PATH ویندوز..."
+        Step4Log      = "[4/4] افزودن مسیر C:\msys64\ucrt64\bin به PATH کاربر..."
+        DoneStatus    = "نصب با موفقیت به پایان رسید!"
+        DoneLog       = "تکمیل شد. کامپایلر آماده استفاده است."
+        DoneTitle     = "پایان نصب"
+        DoneMsg       = "نصب MSYS2 و کامپایلر C/C++ با موفقیت کامل شد!"
+        ErrorPrefix   = "خطا: "
+        ErrorLog      = "فرآیند متوقف شد: "
+        ErrorTitle    = "خطا در نصب"
+    }
+}
+
+# متغیر اشتراکی بین پردازش پس‌زمینه و پنجره گرافیکی (پیش‌فرض: انگلیسی)
 $Sync = [hashtable]::Synchronized(@{
+    Lang      = "en"
     Progress  = 0
     IsMarquee = $false
-    Status    = "آماده برای شروع نصب"
+    Status    = $Strings["en"].Ready
     Log       = ""
     IsDone    = $false
     HasError  = $false
+    IsRunning = $false
 })
 
-# --- ساخت پنجره اصلی ---
+# --- ساخت پنجره اصلی (پیش‌فرض انگلیسی) ---
 $Form = New-Object System.Windows.Forms.Form
-$Form.Text = "نصب‌کننده تک‌کلیک MSYS2 و کامپایلر C++"
-$Form.Size = New-Object System.Drawing.Size(490, 320)
+$Form.Text = $Strings["en"].Title
+$Form.Size = New-Object System.Drawing.Size(500, 345)
 $Form.StartPosition = "CenterScreen"
 $Form.FormBorderStyle = "FixedSingle"
 $Form.MaximizeBox = $false
-$Form.RightToLeft = "Yes"
-$Form.RightToLeftLayout = $true
-$Form.Font = New-Object System.Drawing.Font("Tahoma", 9)
+$Form.Font = New-Object System.Drawing.Font("Segoe UI", 9)
+
+# بخش انتخاب زبان در بالای پنجره
+$LangLabel = New-Object System.Windows.Forms.Label
+$LangLabel.Text = $Strings["en"].LangLabel
+$LangLabel.Location = New-Object System.Drawing.Point(20, 15)
+$LangLabel.Size = New-Object System.Drawing.Size(70, 23)
+$LangLabel.TextAlign = "MiddleLeft"
+$Form.Controls.Add($LangLabel)
+
+$LangCombo = New-Object System.Windows.Forms.ComboBox
+$LangCombo.Location = New-Object System.Drawing.Point(95, 14)
+$LangCombo.Size = New-Object System.Drawing.Size(120, 24)
+$LangCombo.DropDownStyle = "DropDownList"
+[void]$LangCombo.Items.Add("English")
+[void]$LangCombo.Items.Add("فارسی")
+$LangCombo.SelectedIndex = 0
+$Form.Controls.Add($LangCombo)
 
 # متن راهنمای بالای پنجره
 $HeaderLabel = New-Object System.Windows.Forms.Label
-$HeaderLabel.Text = "با کلیک روی دکمه زیر، MSYS2 و کامپایلرهای GCC / G++ به‌صورت خودکار دانلود، نصب و در ویندوز تنظیم می‌شوند."
-$HeaderLabel.Location = New-Object System.Drawing.Point(20, 15)
-$HeaderLabel.Size = New-Object System.Drawing.Size(435, 36)
+$HeaderLabel.Text = $Strings["en"].Header
+$HeaderLabel.Location = New-Object System.Drawing.Point(20, 48)
+$HeaderLabel.Size = New-Object System.Drawing.Size(445, 38)
 $Form.Controls.Add($HeaderLabel)
 
 # برچسب نمایش وضعیت فعلی
 $StatusLabel = New-Object System.Windows.Forms.Label
 $StatusLabel.Text = $Sync.Status
-$StatusLabel.Location = New-Object System.Drawing.Point(20, 62)
-$StatusLabel.Size = New-Object System.Drawing.Size(435, 20)
+$StatusLabel.Location = New-Object System.Drawing.Point(20, 92)
+$StatusLabel.Size = New-Object System.Drawing.Size(445, 22)
 $StatusLabel.ForeColor = [System.Drawing.Color]::DarkBlue
 $Form.Controls.Add($StatusLabel)
 
 # نوار پیشرفت (Progress Bar)
 $ProgressBar = New-Object System.Windows.Forms.ProgressBar
-$ProgressBar.Location = New-Object System.Drawing.Point(20, 88)
-$ProgressBar.Size = New-Object System.Drawing.Size(435, 24)
+$ProgressBar.Location = New-Object System.Drawing.Point(20, 118)
+$ProgressBar.Size = New-Object System.Drawing.Size(445, 24)
 $ProgressBar.Minimum = 0
 $ProgressBar.Maximum = 100
 $ProgressBar.Style = "Continuous"
@@ -49,8 +124,8 @@ $Form.Controls.Add($ProgressBar)
 
 # کادر نمایش گزارش مراحل
 $LogBox = New-Object System.Windows.Forms.TextBox
-$LogBox.Location = New-Object System.Drawing.Point(20, 124)
-$LogBox.Size = New-Object System.Drawing.Size(435, 92)
+$LogBox.Location = New-Object System.Drawing.Point(20, 154)
+$LogBox.Size = New-Object System.Drawing.Size(445, 92)
 $LogBox.Multiline = $true
 $LogBox.ReadOnly = $true
 $LogBox.ScrollBars = "Vertical"
@@ -59,20 +134,59 @@ $Form.Controls.Add($LogBox)
 
 # دکمه شروع نصب
 $InstallBtn = New-Object System.Windows.Forms.Button
-$InstallBtn.Text = "شروع نصب"
-$InstallBtn.Location = New-Object System.Drawing.Point(180, 230)
-$InstallBtn.Size = New-Object System.Drawing.Size(120, 35)
+$InstallBtn.Text = $Strings["en"].StartBtn
+$InstallBtn.Location = New-Object System.Drawing.Point(175, 260)
+$InstallBtn.Size = New-Object System.Drawing.Size(135, 36)
 $InstallBtn.BackColor = [System.Drawing.Color]::FromArgb(0, 120, 215)
 $InstallBtn.ForeColor = [System.Drawing.Color]::White
 $InstallBtn.FlatStyle = "Flat"
 $Form.Controls.Add($InstallBtn)
 
-# تایمر به‌روزرسانی رابط گرافیکی بدون قفل شدن پنجره
+# تابع تغییر زبان و جهت پنجره
+$ApplyLanguage = {
+    $L = if ($LangCombo.SelectedIndex -eq 1) { "fa" } else { "en" }
+    $Sync.Lang = $L
+    $T = $Strings[$L]
+
+    if ($L -eq "fa") {
+        $Form.RightToLeft = "Yes"
+        $Form.RightToLeftLayout = $true
+        $Form.Font = New-Object System.Drawing.Font("Tahoma", 9)
+    } else {
+        $Form.RightToLeft = "No"
+        $Form.RightToLeftLayout = $false
+        $Form.Font = New-Object System.Drawing.Font("Segoe UI", 9)
+    }
+
+    $Form.Text = $T.Title
+    $LangLabel.Text = $T.LangLabel
+    $HeaderLabel.Text = $T.Header
+
+    if (-not $Sync.IsRunning -and -not $Sync.IsDone) {
+        $Sync.Status = $T.Ready
+        $StatusLabel.Text = $T.Ready
+        $InstallBtn.Text = $T.StartBtn
+    } elseif ($Sync.IsDone) {
+        if ($Sync.HasError) {
+            $InstallBtn.Text = $T.RetryBtn
+        } else {
+            $Sync.Status = $T.DoneStatus
+            $StatusLabel.Text = $T.DoneStatus
+            $InstallBtn.Text = $T.CloseBtn
+        }
+    }
+}
+
+$LangCombo.Add_SelectedIndexChanged($ApplyLanguage)
+
+# تایمر به‌روزرسانی رابط گرافیکی
 $Timer = New-Object System.Windows.Forms.Timer
 $Timer.Interval = 200
 $Script:LastLog = ""
 
 $Timer.Add_Tick({
+    $T = $Strings[$Sync.Lang]
+
     if ($Sync.IsMarquee) {
         if ($ProgressBar.Style -ne "Marquee") {
             $ProgressBar.Style = "Marquee"
@@ -94,18 +208,21 @@ $Timer.Add_Tick({
 
     if ($Sync.IsDone) {
         $Timer.Stop()
+        $Sync.IsRunning = $false
+        $LangCombo.Enabled = $true
         $ProgressBar.Style = "Continuous"
+
         if ($Sync.HasError) {
             $StatusLabel.ForeColor = [System.Drawing.Color]::Red
-            $InstallBtn.Text = "تلاش مجدد"
+            $InstallBtn.Text = $T.RetryBtn
             $InstallBtn.Enabled = $true
-            [System.Windows.Forms.MessageBox]::Show($Sync.Status, "خطا در نصب", "OK", "Error")
+            [System.Windows.Forms.MessageBox]::Show($Sync.Status, $T.ErrorTitle, "OK", "Error")
         } else {
             $ProgressBar.Value = 100
             $StatusLabel.ForeColor = [System.Drawing.Color]::Green
-            $InstallBtn.Text = "بستن"
+            $InstallBtn.Text = $T.CloseBtn
             $InstallBtn.Enabled = $true
-            [System.Windows.Forms.MessageBox]::Show("نصب MSYS2 و کامپایلر C/C++ با موفقیت کامل شد!", "پایان نصب", "OK", "Information")
+            [System.Windows.Forms.MessageBox]::Show($T.DoneMsg, $T.DoneTitle, "OK", "Information")
         }
     }
 })
@@ -118,7 +235,9 @@ $InstallBtn.Add_Click({
     }
 
     $InstallBtn.Enabled = $false
+    $LangCombo.Enabled = $false
     $StatusLabel.ForeColor = [System.Drawing.Color]::DarkBlue
+    $Sync.IsRunning = $true
     $Sync.IsDone = $false
     $Sync.HasError = $false
     $Sync.IsMarquee = $false
@@ -130,10 +249,12 @@ $InstallBtn.Add_Click({
     $Runspace = [runspacefactory]::CreateRunspace()
     $Runspace.Open()
     $Runspace.SessionStateProxy.SetVariable("Sync", $Sync)
+    $Runspace.SessionStateProxy.SetVariable("Strings", $Strings)
 
     $PS = [powershell]::Create()
     $PS.Runspace = $Runspace
     [void]$PS.AddScript({
+        $T = $Strings[$Sync.Lang]
         try {
             $ErrorActionPreference = "Stop"
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -144,24 +265,24 @@ $InstallBtn.Add_Click({
             $InstallerPath = "$env:TEMP\msys2-installer.exe"
 
             if (-not (Test-Path "$InstallDir\usr\bin\bash.exe")) {
-                $Sync.Status = "مرحله ۱ از ۴: در حال دانلود نصاب MSYS2..."
-                $Sync.Log = "[1/4] دانلود فایل نصاب از سرور رسمی MSYS2..."
+                $Sync.Status = $T.Step1Status
+                $Sync.Log = $T.Step1Log
                 $Sync.Progress = 15
                 Invoke-WebRequest -Uri $InstallerUrl -OutFile $InstallerPath -UseBasicParsing
 
-                $Sync.Status = "مرحله ۲ از ۴: در حال نصب MSYS2 در مسیر C:\msys64..."
-                $Sync.Log = "[2/4] نصب بی‌صدا در مسیر C:\msys64 (لطفاً صبر کنید)..."
+                $Sync.Status = $T.Step2Status
+                $Sync.Log = $T.Step2Log
                 $Sync.Progress = 35
                 $InstallArgs = "install --root `"$InstallDir`" --confirm-command --accept-messages --accept-licenses"
                 Start-Process -FilePath $InstallerPath -ArgumentList $InstallArgs -WindowStyle Hidden -Wait
                 Remove-Item $InstallerPath -Force -ErrorAction SilentlyContinue
             } else {
-                $Sync.Log = "[1/4 و 2/4] پوشه MSYS2 از قبل وجود دارد، رد شدن..."
+                $Sync.Log = $T.Step12SkipLog
                 $Sync.Progress = 45
             }
 
-            $Sync.Status = "مرحله ۳ از ۴: در حال دانلود و نصب کامپایلر G++ (چند دقیقه صبر کنید)..."
-            $Sync.Log = "[3/4] دریافت پکیج‌های کامپایلر (GCC, G++, GDB) بدون باز شدن ترمینال..."
+            $Sync.Status = $T.Step3Status
+            $Sync.Log = $T.Step3Log
             $Sync.IsMarquee = $true
 
             $BashExe = "$InstallDir\usr\bin\bash.exe"
@@ -174,17 +295,17 @@ $InstallBtn.Add_Click({
                     $Success = $true
                     break
                 }
-                $Sync.Log = "خطا در اتصال. تلاش مجدد برای دریافت پکیج‌ها ($i از 3)..."
+                $Sync.Log = ($T.RetryLog -f $i)
                 Start-Sleep -Seconds 3
             }
 
             $Sync.IsMarquee = $false
             if (-not $Success) {
-                throw "دانلود پکیج‌های کامپایلر ناموفق بود. اتصال اینترنت را بررسی کنید."
+                throw $T.Step3Error
             }
 
-            $Sync.Status = "مرحله ۴ از ۴: تنظیم متغیر محیطی PATH ویندوز..."
-            $Sync.Log = "[4/4] افزودن مسیر C:\msys64\ucrt64\bin به PATH کاربر..."
+            $Sync.Status = $T.Step4Status
+            $Sync.Log = $T.Step4Log
             $Sync.Progress = 90
 
             $CurrentUserPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -194,14 +315,14 @@ $InstallBtn.Add_Click({
             }
 
             $Sync.Progress = 100
-            $Sync.Status = "نصب با موفقیت به پایان رسید!"
-            $Sync.Log = "تکمیل شد. کامپایلر آماده استفاده است."
+            $Sync.Status = $T.DoneStatus
+            $Sync.Log = $T.DoneLog
         }
         catch {
             $Sync.IsMarquee = $false
             $Sync.HasError = $true
-            $Sync.Status = "خطا: $($_.Exception.Message)"
-            $Sync.Log = "فرآیند متوقف شد: $($_.Exception.Message)"
+            $Sync.Status = "$($T.ErrorPrefix)$($_.Exception.Message)"
+            $Sync.Log = "$($T.ErrorLog)$($_.Exception.Message)"
         }
         finally {
             $Sync.IsDone = $true
