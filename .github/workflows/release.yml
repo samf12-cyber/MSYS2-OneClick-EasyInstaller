@@ -16,6 +16,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Ensure UTF-8 BOM encoding for Persian text
+        shell: pwsh
+        run: |
+          $content = Get-Content -Path .\Install-MSYS2-GUI.ps1 -Raw -Encoding UTF8
+          [System.IO.File]::WriteAllText("$PWD\Install-MSYS2-GUI.ps1", $content, [System.Text.UTF8Encoding]::new($true))
+
       - name: Install ps2exe module
         shell: pwsh
         run: |
@@ -30,7 +36,7 @@ jobs:
             -noConsole `
             -Title "MSYS2 & C++ One-Click Installer" `
             -Product "MSYS2 Easy Installer" `
-            -Version "1.0.0.0"
+            -Version "1.0.1.0"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
