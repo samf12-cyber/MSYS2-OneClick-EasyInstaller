@@ -1,0 +1,39 @@
+name: Build and Release Installer
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ps2exe module
+        shell: pwsh
+        run: |
+          Install-Module -Name ps2exe -Scope CurrentUser -Force
+
+      - name: Compile PS1 to EXE (GUI - No Console)
+        shell: pwsh
+        run: |
+          Invoke-PS2EXE `
+            -InputFile .\Install-MSYS2-GUI.ps1 `
+            -OutputFile .\MSYS2-Installer-GUI.exe `
+            -noConsole `
+            -Title "MSYS2 & C++ One-Click Installer" `
+            -Product "MSYS2 Easy Installer" `
+            -Version "1.0.0.0"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: MSYS2-Installer-GUI.exe
+          generate_release_notes: true
